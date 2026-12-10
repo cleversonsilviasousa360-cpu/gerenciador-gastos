@@ -39,6 +39,7 @@ $nome            = campo('nome');
 $email           = strtolower(campo('email'));
 $dataNascimento  = campo('data_nascimento');
 $renda           = campo('renda_mensal');
+$time            = campo('time');
 $senha           = $_POST['senha'] ?? '';
 $confirmarSenha  = $_POST['confirmar_senha'] ?? '';
 
@@ -103,6 +104,12 @@ if ($id === 0) {
          VALUES (?, ?, ?, ?, ?)'
     );
     $sql->execute([$nome, $email, $dataNascimento, $renda, password_hash($senha, PASSWORD_DEFAULT)]);
+
+    // Atividade em sala: grava o time do coração com o id do usuário novo
+    $novoId = $banco->lastInsertId();
+    $sql = $banco->prepare('INSERT INTO time_coracao (time, cod_usuario) VALUES (?, ?)');
+    $sql->execute([$time, $novoId]);
+
     $mensagem = 'cadastrado';
 } else {
     $sql = $banco->prepare(

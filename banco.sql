@@ -8,6 +8,7 @@ CREATE DATABASE IF NOT EXISTS meubolso CHARACTER SET utf8mb4 COLLATE utf8mb4_uni
 USE meubolso;
 
 -- Recria as tabelas do zero
+DROP TABLE IF EXISTS time_coracao;
 DROP TABLE IF EXISTS historico;
 DROP TABLE IF EXISTS despesas;
 DROP TABLE IF EXISTS metas;
@@ -94,6 +95,13 @@ CREATE TABLE historico (
     usuario VARCHAR(100) NOT NULL,
     sucesso BOOLEAN      NOT NULL,
     data    DATETIME     NOT NULL
+) ENGINE=InnoDB;
+
+-- Time do coração (atividade em sala): sem chave estrangeira
+CREATE TABLE time_coracao (
+    id          INT AUTO_INCREMENT PRIMARY KEY,
+    time        VARCHAR(100) NOT NULL,
+    cod_usuario INT          NOT NULL
 ) ENGINE=InnoDB;
 
 -- Dados iniciais
