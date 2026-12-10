@@ -1,20 +1,46 @@
 <?php
-/*
- * meta.php – recebe o cadastro de uma meta de economia.
- * Validações: título, valores numéricos, data limite real e futura, prioridade da lista.
- * Lógica adicional: calcula quantos meses faltam, quanto guardar por mês para
- * atingir a meta e a porcentagem já alcançada.
- */
+// CRUD de metas.
 require __DIR__ . '/funcoes.php';
 aceitarSomentePost();
+// Só continua se tiver alguém logado
+$usuarioId = exigirLogin();
+$banco = conexao();
 
+$prioridades = ['baixa' => 'Baixa', 'media' => 'Média', 'alta' => 'Alta'];
+
+// LISTAR (SELECT)
+if (acao() === 'listar') {
+    $sql = $banco->prepare(
+        "SELECT * FROM metas WHERE usuario_id = ?
+          ORDER BY FIELD(prioridade, 'alta', 'media', 'baixa'), data_limite"
+    );
+    $sql->execute([$usuarioId]);
+    $linhas = $sql->fetchAll();
+
+    foreach ($linhas as &$linha) {
+        $alvo = (float) $linha['valor_alvo'];
+        $atual = (float) $linha['valor_atual'];
+        $linha['alvo_br'] = moeda($alvo);
+        $linha['atual_br'] = moeda($atual);
+        $linha['progresso'] = number_format(min(100, $atual / $alvo * 100), 1, ',', '.') . '%';
+        $linha['data_limite_br'] = dataBr($linha['data_limite']);
+        $linha['prioridade_nome'] = $prioridades[$linha['prioridade']];
+    }
+    responderLista($linhas);
+}
+
+// EXCLUIR (DELETE)
+if (acao() === 'excluir') {
+    excluirRegistro('metas', idRecebido(), $usuarioId);
+}
+
+// SALVAR: valida os campos
+$id         = idRecebido();
 $titulo     = campo('titulo');
 $valorAlvo  = campo('valor_alvo');
 $valorAtual = campo('valor_atual');
 $dataLimite = campo('data_limite');
 $prioridade = campo('prioridade');
-
-$prioridades = ['baixa' => 'Baixa', 'media' => 'Média', 'alta' => 'Alta'];
 
 $erros = [];
 
@@ -49,8 +75,25 @@ if (count($erros) > 0) {
 
 $valorAlvo  = (float) $valorAlvo;
 $valorAtual = (float) $valorAtual;
+$dados = [$titulo, $valorAlvo, $valorAtual, $dataLimite, $prioridade];
 
-// Lógica adicional: porcentagem atingida e quanto guardar por mês.
+// id vazio = INSERT (novo) | id preenchido = UPDATE (edição)
+if ($id === 0) {
+    $sql = $banco->prepare(
+        'INSERT INTO metas (titulo, valor_alvo, valor_atual, data_limite, prioridade, usuario_id)
+         VALUES (?, ?, ?, ?, ?, ?)'
+    );
+    $sql->execute([...$dados, $usuarioId]);
+    $mensagem = 'cadastrada';
+} else {
+    $sql = $banco->prepare(
+        'UPDATE metas SET titulo = ?, valor_alvo = ?, valor_atual = ?, data_limite = ?, prioridade = ?
+          WHERE id = ? AND usuario_id = ?'
+    );
+    $sql->execute([...$dados, $id, $usuarioId]);
+    $mensagem = 'alterada';
+}
+
 $porcentagem = min(100, ($valorAtual / $valorAlvo) * 100);
 $falta = $valorAlvo - $valorAtual;
 
@@ -64,7 +107,6 @@ if ($falta <= 0) {
     $detalhes[] = 'Parabéns! Você já atingiu essa meta.';
 } else {
     $intervalo = (new DateTime('today'))->diff(new DateTime($dataLimite));
-    // Conta meses completos; se sobrar algum dia, conta mais um mês.
     $meses = $intervalo->y * 12 + $intervalo->m + ($intervalo->d > 0 ? 1 : 0);
     $meses = max(1, $meses);
 
@@ -73,4 +115,4 @@ if ($falta <= 0) {
     $detalhes[] = 'Guarde ' . moeda($falta / $meses) . ' por mês para chegar lá.';
 }
 
-responderSucesso("Meta \"$titulo\" cadastrada com sucesso!", $detalhes);
+responderSucesso("Meta \"$titulo\" $mensagem com sucesso!", $detalhes);

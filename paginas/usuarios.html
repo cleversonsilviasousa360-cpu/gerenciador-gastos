@@ -6,7 +6,7 @@
     <title>Usuários – MeuBolso</title>
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body>
+<body data-raiz="../">
     <header class="topo">
         <h1>MeuBolso</h1>
         <p>Gerenciador de gastos pessoais</p>
@@ -22,10 +22,10 @@
     </nav>
 
     <main class="conteudo">
-        <h2>Cadastro de Usuário</h2>
+        <h2 class="titulo-form" data-novo="Cadastro de Usuário" data-editar="Alterar Usuário">Cadastro de Usuário</h2>
 
-        <!-- novalidate: deixamos a validação para o PHP (lado servidor) -->
         <form class="formulario" action="../php/usuario.php" method="post" novalidate>
+            <input type="hidden" name="id">
             <div class="campo">
                 <label for="nome">Nome completo</label>
                 <input type="text" id="nome" name="nome">
@@ -43,7 +43,7 @@
                 <input type="number" id="renda_mensal" name="renda_mensal" step="0.01" min="0">
             </div>
             <div class="campo">
-                <label for="senha">Senha</label>
+                <label for="senha">Senha <small class="so-edicao" hidden>(deixe em branco para manter a atual)</small></label>
                 <input type="password" id="senha" name="senha">
             </div>
             <div class="campo">
@@ -58,6 +58,11 @@
         </form>
 
         <div class="mensagem"></div>
+
+        <h2 class="titulo-lista">Usuários cadastrados</h2>
+        <div class="tabela-area">
+            <table class="tabela" data-colunas="nome:Nome|email:E-mail|data_nascimento_br:Nascimento|renda_br:Renda mensal"></table>
+        </div>
 
         <a class="voltar" href="../index.html">&larr; Voltar para a página inicial</a>
     </main>

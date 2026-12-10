@@ -1,22 +1,11 @@
 <?php
-/*
- * conta.php – recebe o cadastro de conta.
- * Validações: apelido, tipo dentro da lista, banco, saldo numérico.
- * Lógica adicional: agência e número só são obrigatórios quando a conta é bancária
- * (para "carteira" não existem); a agência precisa ter 4 dígitos; o número segue
- * o formato 12345-6; e o sistema avisa se o saldo inicial já começa negativo.
- */
+// CRUD de contas.
 require __DIR__ . '/funcoes.php';
 aceitarSomentePost();
+// Só continua se tiver alguém logado
+$usuarioId = exigirLogin();
+$banco = conexao();
 
-$apelido = campo('apelido');
-$tipo    = campo('tipo');
-$banco   = campo('banco');
-$agencia = campo('agencia');
-$numero  = campo('numero');
-$saldo   = campo('saldo_inicial');
-
-$tiposPermitidos = ['corrente', 'poupanca', 'investimento', 'carteira'];
 $nomesTipos = [
     'corrente'     => 'Conta corrente',
     'poupanca'     => 'Poupança',
@@ -24,13 +13,41 @@ $nomesTipos = [
     'carteira'     => 'Carteira',
 ];
 
+// LISTAR (SELECT)
+if (acao() === 'listar') {
+    $sql = $banco->prepare('SELECT * FROM contas WHERE usuario_id = ? ORDER BY apelido');
+    $sql->execute([$usuarioId]);
+    $linhas = $sql->fetchAll();
+
+    foreach ($linhas as &$linha) {
+        $linha['tipo_nome'] = $nomesTipos[$linha['tipo']];
+        $linha['saldo_br'] = moeda((float) $linha['saldo_inicial']);
+    }
+    responderLista($linhas);
+}
+
+// EXCLUIR (DELETE)
+if (acao() === 'excluir') {
+    excluirRegistro('contas', idRecebido(), $usuarioId,
+        'Esta conta possui despesas registradas. Exclua ou altere as despesas antes.');
+}
+
+// SALVAR: valida os campos
+$id      = idRecebido();
+$apelido = campo('apelido');
+$tipo    = campo('tipo');
+$nomeBanco = campo('banco');
+$agencia = campo('agencia');
+$numero  = campo('numero');
+$saldo   = campo('saldo_inicial');
+
 $erros = [];
 
 if ($apelido === '') {
     $erros[] = 'Informe um apelido para a conta.';
 }
 
-if (!in_array($tipo, $tiposPermitidos, true)) {
+if (!array_key_exists($tipo, $nomesTipos)) {
     $erros[] = 'Selecione um tipo de conta válido.';
 }
 
@@ -38,13 +55,12 @@ if (!is_numeric($saldo)) {
     $erros[] = 'O saldo inicial deve ser um número (pode ser negativo).';
 }
 
-// Lógica adicional: regras diferentes para carteira e para contas bancárias.
 if ($tipo === 'carteira') {
-    $banco = 'Dinheiro em espécie';
+    $nomeBanco = 'Dinheiro em espécie';
     $agencia = '-';
     $numero = '-';
 } else {
-    if ($banco === '') {
+    if ($nomeBanco === '') {
         $erros[] = 'Informe o banco ou a instituição.';
     }
     if (!preg_match('/^[0-9]{4}$/', $agencia)) {
@@ -60,9 +76,28 @@ if (count($erros) > 0) {
 }
 
 $saldo = (float) $saldo;
+$dados = [$apelido, $tipo, $nomeBanco, $agencia, $numero, $saldo];
+
+// id vazio = INSERT (novo) | id preenchido = UPDATE (edição)
+if ($id === 0) {
+    $sql = $banco->prepare(
+        'INSERT INTO contas (apelido, tipo, banco, agencia, numero, saldo_inicial, usuario_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?)'
+    );
+    $sql->execute([...$dados, $usuarioId]);
+    $mensagem = 'cadastrada';
+} else {
+    $sql = $banco->prepare(
+        'UPDATE contas SET apelido = ?, tipo = ?, banco = ?, agencia = ?, numero = ?, saldo_inicial = ?
+         WHERE id = ? AND usuario_id = ?'
+    );
+    $sql->execute([...$dados, $id, $usuarioId]);
+    $mensagem = 'alterada';
+}
+
 $detalhes = [
     'Tipo: ' . $nomesTipos[$tipo],
-    "Instituição: $banco",
+    "Instituição: $nomeBanco",
     "Agência / conta: $agencia / $numero",
     'Saldo inicial: ' . moeda($saldo),
 ];
@@ -73,4 +108,4 @@ if ($saldo < 0) {
     $detalhes[] = 'A conta começa zerada.';
 }
 
-responderSucesso("Conta \"$apelido\" cadastrada com sucesso!", $detalhes);
+responderSucesso("Conta \"$apelido\" $mensagem com sucesso!", $detalhes);

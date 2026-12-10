@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entrar – MeuBolso</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-raiz="" data-publica>
+    <header class="topo">
+        <h1>MeuBolso</h1>
+        <p>Gerenciador de gastos pessoais</p>
+    </header>
+
+    <main class="conteudo login">
+        <h2>Entrar no sistema</h2>
+
+        <form class="formulario" action="php/login.php" method="post" novalidate>
+            <div class="campo">
+                <label for="email">E-mail</label>
+                <input type="email" id="email" name="email" autocomplete="username">
+            </div>
+            <div class="campo">
+                <label for="senha">Senha</label>
+                <input type="password" id="senha" name="senha" autocomplete="current-password">
+            </div>
+
+            <div class="botoes">
+                <button type="submit">Entrar</button>
+            </div>
+        </form>
+
+        <div class="mensagem"></div>
+    </main>
+
+    <footer class="rodape">
+        <p>Tecnologias para Internet II – Trabalho Momento II</p>
+    </footer>
+
+    <script src="js/requisicao.js"></script>
+</body>
+</html>

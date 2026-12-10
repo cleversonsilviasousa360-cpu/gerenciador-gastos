@@ -6,7 +6,7 @@
     <title>Despesas – MeuBolso</title>
     <link rel="stylesheet" href="../css/style.css">
 </head>
-<body>
+<body data-raiz="../">
     <header class="topo">
         <h1>MeuBolso</h1>
         <p>Gerenciador de gastos pessoais</p>
@@ -22,9 +22,10 @@
     </nav>
 
     <main class="conteudo">
-        <h2>Registro de Despesa</h2>
+        <h2 class="titulo-form" data-novo="Registro de Despesa" data-editar="Alterar Despesa">Registro de Despesa</h2>
 
         <form class="formulario" action="../php/despesa.php" method="post" novalidate>
+            <input type="hidden" name="id">
             <div class="campo">
                 <label for="descricao">Descrição (ex.: Mercado do mês)</label>
                 <input type="text" id="descricao" name="descricao">
@@ -38,16 +39,15 @@
                 <input type="date" id="data" name="data">
             </div>
             <div class="campo">
-                <label for="categoria">Categoria</label>
-                <select id="categoria" name="categoria">
+                <label for="categoria_id">Categoria</label>
+                <select id="categoria_id" name="categoria_id" data-origem="../php/categoria.php" data-texto="nome" data-filtro="tipo=despesa">
                     <option value="">Selecione…</option>
-                    <option value="alimentacao">Alimentação</option>
-                    <option value="transporte">Transporte</option>
-                    <option value="moradia">Moradia</option>
-                    <option value="saude">Saúde</option>
-                    <option value="educacao">Educação</option>
-                    <option value="lazer">Lazer</option>
-                    <option value="outros">Outros</option>
+                </select>
+            </div>
+            <div class="campo">
+                <label for="conta_id">Conta</label>
+                <select id="conta_id" name="conta_id" data-origem="../php/conta.php" data-texto="apelido">
+                    <option value="">Selecione…</option>
                 </select>
             </div>
             <div class="campo">
@@ -72,6 +72,11 @@
         </form>
 
         <div class="mensagem"></div>
+
+        <h2 class="titulo-lista">Minhas despesas</h2>
+        <div class="tabela-area">
+            <table class="tabela" data-colunas="descricao:Descrição|data_br:Data|categoria_nome:Categoria|conta_nome:Conta|forma_nome:Pagamento|valor_br:Valor"></table>
+        </div>
 
         <a class="voltar" href="../index.html">&larr; Voltar para a página inicial</a>
     </main>
