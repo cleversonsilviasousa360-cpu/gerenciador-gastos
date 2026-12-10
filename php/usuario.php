@@ -21,7 +21,6 @@ if (acao() === 'listar') {
 
 // EXCLUIR (DELETE)
 if (acao() === 'excluir') {
-    // SALVAR: valida os campos
     $id = idRecebido();
     if ($id === $usuarioLogado) {
         responderErro(['Você não pode excluir o usuário que está logado.']);
@@ -34,6 +33,7 @@ if (acao() === 'excluir') {
     responderSucesso('Usuário excluído com sucesso! (as contas, categorias, despesas e metas dele também foram apagadas)');
 }
 
+// SALVAR: valida os campos
 $id              = idRecebido();
 $nome            = campo('nome');
 $email           = strtolower(campo('email'));
